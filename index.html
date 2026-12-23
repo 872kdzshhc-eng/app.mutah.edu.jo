@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوابة الطالب | نظام معلومات الطلبة</title>
+  <!-- خط Cairo العربي من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- مكتبة Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 10px 30px -10px rgba(15, 23, 42, 0.12)',
+            card: '0 4px 20px -4px rgba(15, 23, 42, 0.08)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* تدرج رأس صفحة تسجيل الدخول (أزرق إلى بنفسجي) */
+    .login-header-gradient {
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
+    }
+
+    /* تدرج الشريط العلوي للوحة المعلومات */
+    .dashboard-header-gradient {
+      background: linear-gradient(135deg, #0f172a 0%, #164e63 55%, #065f46 100%);
+    }
+
+    /* انتقالات ناعمة */
+    .fade-slide-in {
+      animation: fadeSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* إشعار Toast */
+    .toast-enter {
+      animation: toastIn 0.25s ease forwards;
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+  </style>
+</head>
+<body class="font-cairo text-slate-800 min-h-screen overflow-x-hidden">
+
+  <!-- ==================== 1. شاشة تسجيل الدخول ==================== -->
+  <section id="loginView" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-soft overflow-hidden border border-slate-100 fade-slide-in">
+      <!-- الرأس العلوي بتدرج أزرق إلى بنفسجي -->
+      <div class="login-header-gradient text-white px-6 pt-10 pb-12 rounded-b-[2.5rem] text-center relative overflow-hidden">
+        <div class="absolute -top-8 -right-8 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+        <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+
+        <!-- الشعار الأيقوني -->
+        <div class="relative mx-auto w-20 h-20 bg-white rounded-2xl shadow-lg flex items-center justify-center mb-4">
+          <svg class="w-11 h-11 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422M12 20.055V14" />
+          </svg>
+        </div>
+
+        <h1 class="relative text-2xl sm:text-3xl font-extrabold tracking-tight">بوابة الطالب</h1>
+        <p class="relative text-indigo-100 text-sm sm:text-base mt-1 font-medium">نظام معلومات الطلبة</p>
+      </div>
+
+      <!-- نموذج تسجيل الدخول -->
+      <div class="p-6 sm:p-8">
+        <!-- صف طالب مستجد -->
+        <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-3 mb-6">
+          <span class="text-sm font-semibold text-slate-700">استكمال إجراءات القبول</span>
+          <button
+            type="button"
+            onclick="openModal('newStudentModal')"
+            class="px-4 py-1.5 bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-200 rounded-xl text-sm font-bold shadow-sm transition active:scale-95 underline underline-offset-4 cursor-pointer"
+          >
+            طالب مستجد
+          </button>
+        </div>
+
+        <form id="loginForm" onsubmit="return handleLogin(event);" novalidate class="space-y-4">
+          <!-- حقل رقم الطالب -->
+          <div>
+            <label for="studentIdInput" class="block text-sm font-bold text-slate-700 mb-1.5">رقم الطالب</label>
+            <input
+              id="studentIdInput"
+              type="text"
+              inputmode="numeric"
+              autocomplete="username"
+              placeholder="أدخل رقم الطالب"
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-600 focus:outline-none transition text-slate-800 font-semibold text-left"
+              dir="ltr"
+            />
+          </div>
+
+          <!-- حقل كلمة المرور -->
+          <div>
+            <label for="passwordInput" class="block text-sm font-bold text-slate-700 mb-1.5">كلمة المرور</label>
+            <div class="relative">
+              <input
+                id="passwordInput"
+                type="password"
+                autocomplete="current-password"
+                placeholder="أدخل كلمة المرور"
+                class="w-full pl-12 pr-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-600 focus:outline-none transition text-slate-800 font-semibold text-left"
+                dir="ltr"
+              />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('passwordInput', 'eyeIcon')"
+                aria-label="إظهار أو إخفاء كلمة المرور"
+                class="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-indigo-600 transition rounded-lg cursor-pointer"
+              >
+                <svg id="eyeIcon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- رسالة الخطأ -->
+          <div id="loginError" class="hidden text-xs sm:text-sm font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3"></div>
+
+          <!-- زر تسجيل الدخول مربوط مباشرة بدالة handleLogin -->
+          <button
+            type="button"
+            onclick="handleLogin(event)"
+            class="w-full py-3.5 px-6 rounded-2xl text-white font-bold text-base login-header-gradient hover:opacity-95 shadow-md hover:shadow-lg transition active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>تسجيل دخول</span>
+            <svg class="w-5 h-5 rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+            </svg>
+          </button>
+        </form>
+
+        <p class="text-center text-xs text-slate-400 mt-6">
+          بوابة الطالب المستقلة © 2026
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. لوحة المعلومات ==================== -->
+  <section id="dashboardView" class="hidden min-h-screen flex-col">
+    <!-- الشريط العلوي -->
+    <header class="dashboard-header-gradient text-white shadow-lg sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 bg-white rounded-xl flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-6 h-6 text-teal-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold leading-tight">بوابة الطالب</h1>
+            <p class="text-xs text-emerald-100/80">نظام معلومات الطلبة</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- الإشعارات -->
+          <div class="relative">
+            <button
+              type="button"
+              id="notificationsBtn"
+              onclick="toggleNotifications()"
+              aria-label="الإشعارات"
+              class="relative p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition active:scale-95 cursor-pointer"
+            >
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-amber-400 border-2 border-teal-900 rounded-full"></span>
+            </button>
+
+            <div
+              id="notificationsDropdown"
+              class="hidden absolute left-0 mt-2 w-72 sm:w-80 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-100 overflow-hidden z-40"
+            >
+              <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <span class="font-bold text-sm text-slate-800">الإشعارات</span>
+                <span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">3 جديدة</span>
+              </div>
+              <div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                <div class="p-3.5 hover:bg-slate-50 transition">
+                  <p class="text-xs font-bold text-slate-800">موعد تسديد الرسوم</p>
+                  <p class="text-xs text-slate-500 mt-0.5">آخر موعد لتسديد المبلغ المتبقي للفصل الحالي هو 15 كانون ثاني 2027.</p>
+                </div>
+                <div class="p-3.5 hover:bg-slate-50 transition">
+                  <p class="text-xs font-bold text-slate-800">صدور جدول الامتحانات النهائية</p>
+                  <p class="text-xs text-slate-500 mt-0.5">تم تحديث قاعات الامتحانات لمواد الفصل الدراسي الأول.</p>
+                </div>
+                <div class="p-3.5 hover:bg-slate-50 transition">
+                  <p class="text-xs font-bold text-slate-800">فترة الانسحاب من المواد</p>
+                  <p class="text-xs text-slate-500 mt-0.5">متاح تقديم طلبات الانسحاب الإلكتروني حتى نهاية الأسبوع القادم.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- زر مساعدة -->
+          <button
+            type="button"
+            onclick="openModal('helpModal')"
+            class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sm font-semibold transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="hidden sm:inline">مساعدة</span>
+          </button>
+
+          <!-- زر تسجيل خروج -->
+          <button
+            type="button"
+            onclick="logout()"
+            class="px-3.5 py-2 rounded-xl bg-white text-slate-800 hover:bg-slate-100 text-sm font-bold shadow-sm transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-sky-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span>تسجيل خروج</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- القائمة الجانبية الداكنة -->
+        <aside class="lg:col-span-4 xl:col-span-3 bg-slate-900 text-white rounded-3xl shadow-soft overflow-hidden border border-slate-800">
+          <div class="p-6 text-center border-b border-slate-800/90">
+            <div class="mx-auto w-20 h-20 rounded-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center mb-4 shadow-inner">
+              <svg class="w-10 h-10 text-slate-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+              </svg>
+            </div>
+            <h2 class="text-lg font-bold text-white">راما طايل ياسين الخمايسه</h2>
+
+            <!-- الرقم الجامعي مع زر النسخ -->
+            <button
+              type="button"
+              onclick="copyStudentId()"
+              class="mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95 group cursor-pointer"
+              title="انقر لنسخ الرقم الجامعي"
+            >
+              <span id="displayStudentId" class="text-sm font-mono font-bold text-sky-400 tracking-wide" dir="ltr">120260313087</span>
+              <svg class="w-4 h-4 text-slate-400 group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </button>
+          </div>
+
+          <nav class="p-3 space-y-1.5" aria-label="قائمة البوابة">
+            <button
+              type="button"
+              data-tab="home"
+              onclick="switchTab('home')"
+              class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition bg-indigo-600/30 text-white border border-indigo-400/20 cursor-pointer"
+            >
+              <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+              <span>الرئيسية</span>
+            </button>
+
+            <button
+              type="button"
+              data-tab="fees"
+              onclick="switchTab('fees')"
+              class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            >
+              <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+              <span>الرسوم الجامعية</span>
+            </button>
+
+            <button
+              type="button"
+              data-tab="withdraw"
+              onclick="switchTab('withdraw')"
+              class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            >
+              <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>الانسحاب</span>
+            </button>
+
+            <button
+              type="button"
+              data-tab="password"
+              onclick="switchTab('password')"
+              class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+            >
+              <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+              </svg>
+              <span>تغيير كلمة السر</span>
+            </button>
+
+            <div class="pt-3 mt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onclick="logout()"
+                class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition cursor-pointer"
+              >
+                <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                <span>تسجيل الخروج</span>
+              </button>
+            </div>
+          </nav>
+        </aside>
+
+            <!-- بطاقات الإحصائيات الأربع بتدرج أزرق إلى أخضر (بدون معدل تراكمي) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <!-- الساعات المسجلة -->
+              <div class="dashboard-header-gradient text-white rounded-3xl p-6 shadow-card text-center flex flex-col items-center justify-center">
+                <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center mb-3">
+                  <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 2h12M6 22h12M7 2v3.5a5 5 0 002.2 4.1L12 12l2.8-2.4A5 5 0 0017 5.5V2M7 22v-3.5a5 5 0 012.2-4.1L12 12l2.8 2.4A5 5 0 0117 18.5V22" />
+                  </svg>
+                </div>
+                <p class="text-sm font-semibold text-sky-100/90">الساعات المسجلة</p>
+                <p class="text-4xl font-extrabold mt-2">9</p>
+              </div>
+
+              <!-- ساعات النجاح -->
+              <div class="dashboard-header-gradient text-white rounded-3xl p-6 shadow-card text-center flex flex-col items-center justify-center">
+                <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center mb-3">
+                  <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-semibold text-sky-100/90">ساعات النجاح</p>
+                <p class="text-4xl font-extrabold mt-2">0</p>
+              </div>
+
+              <!-- الساعات المدفوعة -->
+              <div class="dashboard-header-gradient text-white rounded-3xl p-6 shadow-card text-center flex flex-col items-center justify-center">
+                <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center mb-3">
+                  <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-semibold text-sky-100/90">الساعات المدفوعة</p>
+                <p class="text-4xl font-extrabold mt-2">0</p>
+              </div>
+
+              <!-- الرصيد المالي -->
+              <div class="dashboard-header-gradient text-white rounded-3xl p-6 shadow-card text-center flex flex-col items-center justify-center">
+                <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center mb-3">
+                  <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v2H3V7zm0 4h18v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6zm12 3a1 1 0 100 2h2a1 1 0 100-2h-2z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-semibold text-sky-100/90">الرصيد المالي</p>
+                <p class="text-3xl font-extrabold mt-2" dir="rtl">0.00 <span class="text-xl">د.أ</span></p>
+                <p class="text-xs font-medium text-emerald-200 mt-1">رصيد للطالب</p>
+              </div>
+            </div>
+
+            <!-- جدول الجدول الدراسي -->
+            <div class="bg-white rounded-3xl shadow-card border border-slate-100 overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h4 class="text-base font-extrabold text-slate-800">الجدول الدراسي</h4>
+                <span class="text-xs font-bold text-slate-500">إجمالي الساعات المسجلة: 9</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-center border-collapse min-w-[680px]">
+                  <thead>
+                    <tr class="dashboard-header-gradient text-white text-sm font-bold">
+                      <th class="px-4 py-4">#</th>
+                      <th class="px-4 py-4">رقم المادة</th>
+                      <th class="px-4 py-4">اسم المادة</th>
+                      <th class="px-4 py-4">الشعبة</th>
+                      <th class="px-4 py-4">القاعة</th>
+                      <th class="px-4 py-4">الوقت</th>
+                      <th class="px-4 py-4">الأيام</th>
+                    </tr>
+                  </thead>
+                  <tbody id="homeCoursesTable" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- تبويب 2: الرسوم الجامعية -->
+          <div id="tab-fees" class="tab-panel hidden fade-slide-in space-y-6">
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-slate-100">
+              <h3 class="text-xl font-extrabold text-slate-800">الرسوم الجامعية</h3>
+              <p class="text-sm text-slate-500 mt-1">ملخص الذمم المالية والحركات المسجلة للفصل الأول 2026/2027</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white rounded-3xl p-5 shadow-card border border-slate-100">
+                <p class="text-xs font-bold text-slate-500 mb-1">المبلغ المطلوب</p>
+                <p class="text-2xl font-extrabold text-slate-800">950.00 <span class="text-sm font-semibold text-slate-500">دينار</span></p>
+              </div>
+              <div class="bg-white rounded-3xl p-5 shadow-card border border-emerald-100">
+                <p class="text-xs font-bold text-emerald-700 mb-1">المبلغ المدفوع</p>
+                <p class="text-2xl font-extrabold text-emerald-600">650.00 <span class="text-sm font-semibold text-emerald-500">دينار</span></p>
+              </div>
+              <div class="bg-white rounded-3xl p-5 shadow-card border border-amber-100">
+                <p class="text-xs font-bold text-amber-700 mb-1">المبلغ المتبقي</p>
+                <p class="text-2xl font-extrabold text-amber-600">300.00 <span class="text-sm font-semibold text-amber-500">دينار</span></p>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-card border border-slate-100 overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-100">
+                <h4 class="text-base font-extrabold text-slate-800">الحركات المالية</h4>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse min-w-[560px]">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-xs font-bold border-b border-slate-100">
+                      <th class="px-6 py-3.5">التاريخ</th>
+                      <th class="px-6 py-3.5">البيان</th>
+                      <th class="px-6 py-3.5">المبلغ</th>
+                      <th class="px-6 py-3.5">الحالة</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-sm">
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-6 py-4 text-slate-600">2026/09/15</td>
+                      <td class="px-6 py-4 font-bold text-slate-800">رسوم تسجيل الساعات (15 ساعة)</td>
+                      <td class="px-6 py-4 font-bold text-slate-800">900.00 دينار</td>
+                      <td class="px-6 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">مترتب</span></td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-6 py-4 text-slate-600">2026/09/15</td>
+                      <td class="px-6 py-4 font-bold text-slate-800">رسوم خدمات طلابية</td>
+                      <td class="px-6 py-4 font-bold text-slate-800">50.00 دينار</td>
+                      <td class="px-6 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">مترتب</span></td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-6 py-4 text-slate-600">2026/09/20</td>
+                      <td class="px-6 py-4 font-bold text-slate-800">دفعة إلكترونية (إي فواتيركم)</td>
+                      <td class="px-6 py-4 font-bold text-emerald-600">650.00 دينار</td>
+                      <td class="px-6 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">مكتملة</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- تبويب 3: الانسحاب -->
+          <div id="tab-withdraw" class="tab-panel hidden fade-slide-in space-y-6">
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-slate-100">
+              <h3 class="text-xl font-extrabold text-slate-800">الانسحاب من المواد</h3>
+              <p class="text-sm text-slate-500 mt-1">يمكنك تقديم طلب انسحاب لأي مادة مسجلة ليتم تحويلها إلى حالة «قيد المراجعة».</p>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-card border border-slate-100 overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse min-w-[600px]">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-xs font-bold border-b border-slate-100">
+                      <th class="px-6 py-3.5">رمز المادة</th>
+                      <th class="px-6 py-3.5">اسم المادة</th>
+                      <th class="px-6 py-3.5">الساعات</th>
+                      <th class="px-6 py-3.5">الحالة</th>
+                      <th class="px-6 py-3.5 text-center">الإجراء</th>
+                    </tr>
+                  </thead>
+                  <tbody id="withdrawCoursesTable" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- تبويب 4: تغيير كلمة السر -->
+          <div id="tab-password" class="tab-panel hidden fade-slide-in space-y-6">
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-slate-100">
+              <h3 class="text-xl font-extrabold text-slate-800">تغيير كلمة السر</h3>
+              <p class="text-sm text-slate-500 mt-1">حافظ على أمان حسابك عبر استخدام كلمة مرور قوية لا تقل عن 6 خانات.</p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-slate-100 max-w-xl">
+              <form id="changePasswordForm" onsubmit="return handlePasswordChange(event);" novalidate class="space-y-4">
+                <div>
+                  <label for="currentPassword" class="block text-sm font-bold text-slate-700 mb-1.5">كلمة المرور الحالية</label>
+                  <input
+                    id="currentPassword"
+                    type="password"
+                    placeholder="أدخل كلمة المرور الحالية"
+                    class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none transition"
+                  />
+                </div>
+                <div>
+                  <label for="newPassword" class="block text-sm font-bold text-slate-700 mb-1.5">كلمة المرور الجديدة</label>
+                  <input
+                    id="newPassword"
+                    type="password"
+                    placeholder="6 خانات على الأقل"
+                    class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none transition"
+                  />
+                </div>
+                <div>
+                  <label for="confirmPassword" class="block text-sm font-bold text-slate-700 mb-1.5">تأكيد كلمة المرور الجديدة</label>
+                  <input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="أعد إدخال كلمة المرور الجديدة"
+                    class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none transition"
+                  />
+                </div>
+
+                <div id="passwordError" class="hidden text-sm font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-2xl px-4 py-2.5"></div>
+
+                <button
+                  type="submit"
+                  class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md transition active:scale-95 cursor-pointer"
+                >
+                  حفظ التغييرات
+                </button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== النوافذ المنبثقة (Modals) ==================== -->
+
+  <!-- نافذة طالب مستجد -->
+  <div id="newStudentModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 fade-slide-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">إجراءات الطالب المستجد</h3>
+        <button type="button" onclick="closeModal('newStudentModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-600 leading-relaxed">
+        <p>مرحباً بك في <strong>بوابة الطالب</strong>! لاستكمال إجراءات القبول للطلبة المستجدين:</p>
+        <ul class="list-disc pr-5 space-y-1.5 text-slate-700 font-medium">
+          <li>إدخال الرقم الوطني ورقم الجلوس لاستلام الرقم الجامعي.</li>
+          <li>رفع صورة الهوية الشخصية وكشف العلامات بصيغة PDF.</li>
+          <li>تسديد رسوم الفصل الأول وتحديد موعد امتحان المستوى.</li>
+        </ul>
+      </div>
+      <button type="button" onclick="closeModal('newStudentModal')" class="mt-6 w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition cursor-pointer">
+        حسناً، فهمت
+      </button>
+    </div>
+  </div>
+
+  <!-- نافذة مساعدة ودعم -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 fade-slide-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">مركز المساعدة والدعم</h3>
+        <button type="button" onclick="closeModal('helpModal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-600">
+        <p>إذا واجهت أي مشكلة في تسجيل الدخول أو عرض المواد، يمكنك التواصل مع فريق الدعم:</p>
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2 text-slate-700">
+          <p><strong class="text-slate-900">البريد الإلكتروني:</strong> support@student-portal.example</p>
+          <p><strong class="text-slate-900">الهاتف:</strong> <span dir="ltr">079-000-0000</span></p>
+          <p><strong class="text-slate-900">أوقات الدوام:</strong> الأحد - الخميس (8:00 ص - 3:00 م)</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeModal('helpModal')" class="mt-6 w-full py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-bold transition cursor-pointer">
+        إغلاق
+      </button>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد الانسحاب -->
+  <div id="withdrawConfirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center fade-slide-in">
+      <div class="mx-auto w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-800">تأكيد طلب الانسحاب</h3>
+      <p id="withdrawConfirmText" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+      <div class="flex items-center gap-3 mt-6">
+        <button
+          type="button"
+          onclick="confirmWithdraw()"
+          class="flex-1 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition cursor-pointer"
+        >
+          تأكيد الطلب
+        </button>
+        <button
+          type="button"
+          onclick="closeModal('withdrawConfirmModal')"
+          class="flex-1 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer"
+        >
+          إلغاء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- حاوية إشعارات Toast -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 items-center pointer-events-none px-4 w-full max-w-sm"></div>
+
+  <script>
+    // بيانات الدخول الصحيحة للجلسة
+    const VALID_STUDENT_ID = '120260313087';
+    let currentSessionPassword = '4031610';
+    // قائمة المواد الدراسية المطابقة للجدول
+    const courses = [
+      { code: '0101173', name: 'العلوم العسكرية', section: '6', room: 'Online', time: '7-8.3', days: ['ن،ر'], hours: 3, status: 'مسجلة' },
+      { code: '0301101', name: 'تفاضل وتكامل 1', section: '10', room: '336 ع 1', time: '10-11.3', days: ['ن،ر'], hours: 3, status: 'مسجلة' },
+      { code: '0303101', name: 'كيمياء عامه 1', section: '7', room: 'مدرج(3)الع', time: '11.3-12.3', days: ['ن،ر', 'خ'], hours: 3, status: 'مسجلة' },
+      { code: '1801096', name: 'امتحان مستوى في اللغة العربية', section: '1', room: '** ***', time: '-', days: ['-'], hours: 0, status: 'مسجلة' },
+      { code: '1802096', name: 'امتحان مستوى في اللغة الأنجليزية', section: '1', room: '** ***', time: '-', days: ['-'], hours: 0, status: 'مسجلة' },
+      { code: '2200096', name: 'امتحان مستوى في مهارات الحاسوب', section: '1', room: '** ***', time: '-', days: ['-'], hours: 0, status: 'مسجلة' }
+    ];
+
+    let pendingWithdrawIndex = null;
+
+    // دالة تسجيل الدخول الرئيسية (تعمل مع submit و onclick و Enter)
+    function handleLogin(event) {
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+
+      try {
+        const studentIdEl = document.getElementById('studentIdInput');
+        const passwordEl = document.getElementById('passwordInput');
+        const loginError = document.getElementById('loginError');
+
+        const studentId = (studentIdEl.value || '').trim();
+        const password = (passwordEl.value || '').trim();
+
+        if (!studentId || !password) {
+          loginError.textContent = 'يرجى إدخال رقم الطالب وكلمة المرور.';
+          loginError.classList.remove('hidden');
+          showToast('يرجى تعبئة جميع الحقول', 'error');
+          return false;
+        }
+
+        if (studentId !== VALID_STUDENT_ID || password !== currentSessionPassword) {
+          loginError.textContent = 'رقم الطالب أو كلمة المرور غير صحيحة. يرجى التأكد والمحاولة مرة أخرى.';
+          loginError.classList.remove('hidden');
+          showToast('بيانات الدخول غير صحيحة', 'error');
+          return false;
+        }
+
+        // بيانات صحيحة: إخفاء رسالة الخطأ وشاشة الدخول وإظهار لوحة المعلومات
+        loginError.classList.add('hidden');
+        document.getElementById('displayStudentId').textContent = studentId;
+
+        document.getElementById('loginView').classList.add('hidden');
+        const dashboard = document.getElementById('dashboardView');
+        dashboard.classList.remove('hidden');
+        dashboard.classList.add('flex');
+
+        switchTab('home');
+        showToast('مرحباً بك، راما طايل ياسين الخمايسه');
+      } catch (err) {
+        console.error('Login error:', err);
+      }
+
+      return false;
+    }
+
+    // تسجيل الخروج وإعادة تعيين الحقول
+    function logout() {
+      document.getElementById('notificationsDropdown').classList.add('hidden');
+      document.getElementById('studentIdInput').value = '';
+      document.getElementById('passwordInput').value = '';
+      document.getElementById('loginError').classList.add('hidden');
+
+      const dashboard = document.getElementById('dashboardView');
+      dashboard.classList.add('hidden');
+      dashboard.classList.remove('flex');
+      document.getElementById('loginView').classList.remove('hidden');
+      showToast('تم تسجيل الخروج بنجاح');
+    }
+
+    // عرض جداول المواد
+    function renderCourses() {
+      const homeTable = document.getElementById('homeCoursesTable');
+      const withdrawTable = document.getElementById('withdrawCoursesTable');
+
+      homeTable.innerHTML = courses.map(function (course, index) {
+        const daysHtml = course.days.map(function (day) {
+          return '<span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 text-xs font-bold">' + day + '</span>';
+        }).join(' ');
+
+        return '<tr class="hover:bg-slate-50/70 transition">' +
+          '<td class="px-4 py-4">' +
+            '<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-900 text-white text-xs font-extrabold shadow-sm">' + (index + 1) + '</span>' +
+          '</td>' +
+          '<td class="px-4 py-4 font-mono font-bold text-blue-800" dir="ltr">' + course.code + '</td>' +
+          '<td class="px-4 py-4 font-bold text-slate-800">' + course.name + '</td>' +
+          '<td class="px-4 py-4 font-bold text-amber-700">' + course.section + '</td>' +
+          '<td class="px-4 py-4">' +
+            '<span class="inline-block px-3.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-bold" dir="auto">' + course.room + '</span>' +
+          '</td>' +
+          '<td class="px-4 py-4">' +
+            '<span class="inline-block px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100 text-xs font-bold" dir="ltr">' + course.time + '</span>' +
+          '</td>' +
+          '<td class="px-4 py-4">' +
+            '<div class="flex flex-col items-center justify-center gap-1">' + daysHtml + '</div>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+
+      withdrawTable.innerHTML = courses.map(function (course, index) {
+        const isPending = course.status === 'قيد المراجعة';
+        const badgeClass = isPending ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
+        const actionHtml = isPending
+          ? '<span class="text-xs font-bold text-slate-400">تم إرسال الطلب</span>'
+          : '<button type="button" onclick="openWithdrawModal(' + index + ')" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition cursor-pointer">طلب انسحاب</button>';
+
+        return '<tr class="hover:bg-slate-50/70 transition">' +
+          '<td class="px-6 py-4 font-mono font-bold text-indigo-600" dir="ltr">' + course.code + '</td>' +
+          '<td class="px-6 py-4 font-bold text-slate-800">' + course.name + '</td>' +
+          '<td class="px-6 py-4 text-slate-600">' + course.hours + '</td>' +
+          '<td class="px-6 py-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ' + badgeClass + '">' + course.status + '</span></td>' +
+          '<td class="px-6 py-4 text-center">' + actionHtml + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    // نافذة تأكيد الانسحاب
+    function openWithdrawModal(index) {
+      pendingWithdrawIndex = index;
+      const course = courses[index];
+      document.getElementById('withdrawConfirmText').textContent =
+        'هل أنتِ متأكدة من تقديم طلب الانسحاب من مادة "' + course.name + '" (' + course.code + ')؟';
+      openModal('withdrawConfirmModal');
+    }
+
+    function confirmWithdraw() {
+      if (pendingWithdrawIndex !== null) {
+        courses[pendingWithdrawIndex].status = 'قيد المراجعة';
+        renderCourses();
+        closeModal('withdrawConfirmModal');
+        showToast('تم إرسال طلب الانسحاب بنجاح');
+        pendingWithdrawIndex = null;
+      }
+    }
+
+    // التبديل بين تبويبات لوحة المعلومات
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(function (panel) {
+        panel.classList.add('hidden');
+      });
+      const activePanel = document.getElementById('tab-' + tabName);
+      if (activePanel) {
+        activePanel.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.nav-item').forEach(function (btn) {
+        if (btn.getAttribute('data-tab') === tabName) {
+          btn.className = 'nav-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition bg-indigo-600/30 text-white border border-indigo-400/20 cursor-pointer';
+        } else {
+          btn.className = 'nav-item w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer';
+        }
+      });
+    }
+
+    // إظهار أو إخفاء كلمة المرور
+    function togglePasswordVisibility(inputId, iconId) {
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />';
+      } else {
+        input.type = 'password';
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />';
+      }
+    }
+
+    // نسخ الرقم الجامعي
+    function copyStudentId() {
+      const idText = document.getElementById('displayStudentId').textContent;
+      const temp = document.createElement('textarea');
+      temp.value = idText;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ الرقم الجامعي بنجاح');
+      } catch (err) {
+        showToast('تعذر نسخ الرقم الجامعي', 'error');
+      }
+      document.body.removeChild(temp);
+    }
+
+    // تغيير كلمة السر في الذاكرة للجلسة الحالية
+    function handlePasswordChange(event) {
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+      const oldPass = (document.getElementById('currentPassword').value || '').trim();
+      const newPass = (document.getElementById('newPassword').value || '').trim();
+      const confirmPass = (document.getElementById('confirmPassword').value || '').trim();
+      const errorBox = document.getElementById('passwordError');
+
+      if (!oldPass || !newPass || !confirmPass) {
+        errorBox.textContent = 'يرجى تعبئة جميع الحقول.';
+        errorBox.classList.remove('hidden');
+        return false;
+      }
+
+      if (oldPass !== currentSessionPassword) {
+        errorBox.textContent = 'كلمة المرور الحالية غير صحيحة.';
+        errorBox.classList.remove('hidden');
+        showToast('كلمة المرور الحالية غير صحيحة', 'error');
+        return false;
+      }
+
+      if (newPass.length < 6) {
+        errorBox.textContent = 'يجب أن تتكون كلمة المرور الجديدة من 6 خانات على الأقل.';
+        errorBox.classList.remove('hidden');
+        return false;
+      }
+
+      if (newPass !== confirmPass) {
+        errorBox.textContent = 'كلمة المرور الجديدة وتأكيدها غير متطابقين.';
+        errorBox.classList.remove('hidden');
+        return false;
+      }
+
+      currentSessionPassword = newPass;
+      errorBox.classList.add('hidden');
+      document.getElementById('changePasswordForm').reset();
+      showToast('تم تحديث كلمة السر بنجاح');
+      return false;
+    }
+
+    // فتح وإغلاق قائمة الإشعارات
+    function toggleNotifications() {
+      document.getElementById('notificationsDropdown').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', function (e) {
+      const dropdown = document.getElementById('notificationsDropdown');
+      const btn = document.getElementById('notificationsBtn');
+      if (dropdown && btn && !dropdown.contains(e.target) && !btn.contains(e.target)) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    // النوافذ المنبثقة
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // إظهار إشعار Toast
+    function showToast(message, type) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const isError = type === 'error';
+      toast.className = 'toast-enter text-white text-sm font-bold px-5 py-3 rounded-2xl shadow-xl border flex items-center gap-2 ' +
+        (isError ? 'bg-rose-600 border-rose-500' : 'bg-slate-900 border-slate-700');
+
+      const iconSvg = isError
+        ? '<svg class="w-4 h-4 text-white shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>'
+        : '<svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>';
+
+      toast.innerHTML = iconSvg + '<span>' + message + '</span>';
+      container.appendChild(toast);
+      setTimeout(function () {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(function () { toast.remove(); }, 300);
+      }, 2800);
+    }
+
+    // تهيئة الجداول عند تحميل الصفحة
+    renderCourses();
+  </script>
+</body>
+</html>
